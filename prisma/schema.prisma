@@ -1,0 +1,167 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id          Int     @id @default(autoincrement())
+  firstName   String
+  lastName    String
+  email       String  @unique
+  password    String
+  profilePict String?
+
+  activities Activity[]
+  plan       WorkoutPlan[]
+}
+
+model Exercise {
+  id     Int    @id @default(autoincrement())
+  name   String
+  muscle String
+  type   Type
+
+  activityExercises ActivityExercise[]
+  planExercises     PlanExercise[]
+}
+
+model Activity {
+  id     Int      @id @default(autoincrement())
+  userId Int
+  date   DateTime @db.Timestamptz
+  notes  String?
+
+  duration Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityExercises ActivityExercise[]
+
+  @@index([userId, date])
+}
+
+model ActivityExercise {
+  id Int @id @default(autoincrement())
+
+  activityId Int
+  exerciseId Int
+
+  workoutType WorkoutType?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  sets ActivityExerciseSets[]
+
+  @@unique([activityId, exerciseId])
+  @@index([activityId])
+}
+
+model ActivityExerciseSets {
+  id                 Int @id @default(autoincrement())
+  activityExerciseId Int
+
+  setNumber Int
+  setType   SetType @default(normal)
+
+  reps     Int?
+  weight   Float?
+  duration Int?
+  distance Float?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  activityExercise ActivityExercise @relation(fields: [activityExerciseId], references: [id], onDelete: Cascade)
+
+  @@unique([activityExerciseId, setNumber])
+  @@index([activityExerciseId])
+}
+
+model WorkoutPlan {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  name      String
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise PlanExercise[]
+
+  @@index([userId])
+}
+
+model PlanExercise {
+  id Int @id @default(autoincrement())
+
+  planId     Int
+  exerciseId Int
+  order      Int
+
+  plan     WorkoutPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  exercise Exercise    @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  sets PlanExerciseSet[]
+
+  @@unique([planId, order])
+  @@unique([planId, exerciseId])
+}
+
+model PlanExerciseSet {
+  id Int @id @default(autoincrement())
+
+  planExerciseId Int
+  setNumber      Int
+
+  reps     Int?
+  weight   Float?
+  duration Int?
+  distance Float?
+
+  planExercise PlanExercise @relation(fields: [planExerciseId], references: [id], onDelete: Cascade)
+
+  @@unique([planExerciseId, setNumber])
+}
+
+enum Type {
+  gym
+  calisthenic
+  running
+}
+
+enum SetType {
+  warmup
+  normal
+  dropset
+  failure
+  assisted
+  interval_work
+  interval_rest
+}
+
+enum WorkoutType {
+  strength
+  hypertrophy
+  endurance
+  easy
+  tempo
+  interval
+  recovery
+  long
+}
